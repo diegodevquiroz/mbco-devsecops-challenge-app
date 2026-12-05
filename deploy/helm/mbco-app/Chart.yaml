@@ -1,0 +1,6 @@
+apiVersion: v2
+name: mbco-app
+description: Microservicio Hello Mibanco (Deployment, Service, Ingress, HPA y NetworkPolicy) para AKS.
+type: application
+version: 1.0.0
+appVersion: "1.0.0"

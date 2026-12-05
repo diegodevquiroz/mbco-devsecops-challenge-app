@@ -1,35 +1,36 @@
-# Multi-stage Docker build for miBanco Hello Service
+# syntax=docker/dockerfile:1
+# Imagen multi-stage del microservicio. Bases fijadas por digest (build reproducible).
+# Las pruebas se ejecutan en el pipeline (java-build) antes de construir la imagen.
 
-# Stage 1: Build stage
-FROM maven:3.9.6-jdk-21 AS builder
+# --- Stage 1: build (Maven 3.9 + JDK 21) ---
+FROM maven:3.9.16-eclipse-temurin-21@sha256:99e61abcff91a9b1333463bd8451fb18495d6eba9250ac66a338b518f8278320 AS build
+WORKDIR /workspace
 
-WORKDIR /app
+# Dependencias primero: esta capa se reutiliza mientras pom.xml no cambie.
 COPY pom.xml .
+RUN mvn -B -ntp dependency:go-offline
+
 COPY src ./src
+RUN mvn -B -ntp -o package -DskipTests \
+ && java -Djarmode=tools -jar target/mibanco-hello-service.jar extract --layers --launcher --destination target/extracted
 
-# Build the application
-RUN mvn clean package -DskipTests
+# --- Stage 2: runtime (solo JRE 21, sin Maven ni código fuente) ---
+# Ubuntu Noble en lugar de Alpine: al fijar la base, Alpine tenía CVE HIGH corregibles en busybox/openssl que bloqueaban el gate.
+FROM eclipse-temurin:21-jre-noble@sha256:d8c4be3c3bfbb003cf84ce7ad32dd73533cee8f21bd8a0a1f9a38eaddcdfd443
 
-# Stage 2: Runtime stage
-FROM openjdk:21-jre-slim
-
-# Create non-root user for security
-RUN addgroup --system spring && \
-    adduser --system --ingroup spring spring
-
-# Set ownership and switch to non-root user
-USER spring:spring
+RUN groupadd --system --gid 10001 app \
+ && useradd --system --uid 10001 --gid app --no-create-home --shell /usr/sbin/nologin app
 WORKDIR /app
 
-# Copy the JAR file from builder stage
-COPY --from=builder /app/target/mibanco-hello-service.jar app.jar
+# Capas de Spring Boot ordenadas de menor a mayor frecuencia de cambio.
+COPY --from=build --chown=10001:10001 /workspace/target/extracted/dependencies/ ./
+COPY --from=build --chown=10001:10001 /workspace/target/extracted/spring-boot-loader/ ./
+COPY --from=build --chown=10001:10001 /workspace/target/extracted/snapshot-dependencies/ ./
+COPY --from=build --chown=10001:10001 /workspace/target/extracted/application/ ./
 
-# Expose port
+USER 10001:10001
 EXPOSE 8080
 
-# Health check
-HEALTHCHECK --interval=30s --timeout=3s --start-period=5s --retries=3 \
-    CMD curl -f http://localhost:8080/health || exit 1
-
-# Run the application
-ENTRYPOINT ["java", "-jar", "app.jar"]
+# La salud la verifican las probes de Kubernetes (/actuator/health/*), que ignoran HEALTHCHECK.
+# checkov:skip=CKV_DOCKER_2:Kubernetes usa liveness/readiness probes; HEALTHCHECK no aplica en AKS.
+ENTRYPOINT ["java", "-XX:MaxRAMPercentage=75", "org.springframework.boot.loader.launch.JarLauncher"]

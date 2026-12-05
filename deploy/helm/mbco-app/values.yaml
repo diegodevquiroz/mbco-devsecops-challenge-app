@@ -1,0 +1,53 @@
+# Imagen: se despliega SIEMPRE por digest inmutable. El pipeline inyecta repository y digest.
+image:
+  repository: ""
+  digest: ""
+  pullPolicy: IfNotPresent
+
+nameOverride: ""
+fullnameOverride: ""
+
+containerPort: 8080
+
+service:
+  type: ClusterIP
+  port: 80
+
+ingress:
+  enabled: true
+  className: nginx
+  # Vacío = sin host (se accede por la IP pública del Ingress NGINX).
+  host: ""
+  path: /
+
+autoscaling:
+  minReplicas: 1
+  maxReplicas: 3
+  targetCPUUtilizationPercentage: 70
+
+resources:
+  requests:
+    cpu: 100m
+    memory: 256Mi
+  limits:
+    cpu: 500m
+    memory: 512Mi
+
+probes:
+  startup:
+    path: /actuator/health/liveness
+    periodSeconds: 5
+    failureThreshold: 30
+  liveness:
+    path: /actuator/health/liveness
+    periodSeconds: 10
+    failureThreshold: 3
+  readiness:
+    path: /actuator/health/readiness
+    periodSeconds: 5
+    failureThreshold: 3
+
+# Solo se admite tráfico desde el namespace del Ingress NGINX.
+networkPolicy:
+  enabled: true
+  ingressNamespace: ingress-nginx

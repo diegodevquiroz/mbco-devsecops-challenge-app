@@ -8,7 +8,7 @@ public class HelloController {
 
     @GetMapping("/")
     public String hello() {
-        return "¡Hola Mibanco! Bienvenido al microservicio dummy.";
+        return "Hola Mibanco Challenge";
     }
 
     @GetMapping("/health")
