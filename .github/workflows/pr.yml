@@ -28,6 +28,7 @@ jobs:
 
   sast:
     name: SAST
+    if: ${{ build.result == 'success' }}
     permissions:
       contents: read
       security-events: write
@@ -37,7 +38,7 @@ jobs:
 
   sca:
     name: SCA
-    if: ${{ github.event_name == 'pull_request' }}
+    if: ${{ github.event_name == 'pull_request' && build.result == 'success' }}
     permissions:
       contents: read
     uses: diegodevquiroz/mbco-devsecops-challenge-workflows/.github/workflows/dependency-review.yml@main
@@ -46,6 +47,7 @@ jobs:
 
   iac:
     name: IaC
+    if: ${{ build.result == 'success' }}
     permissions:
       contents: read
     uses: diegodevquiroz/mbco-devsecops-challenge-workflows/.github/workflows/iac-scan.yml@main
