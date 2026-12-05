@@ -13,7 +13,7 @@
 # Uso (idempotente):
 #   az login && az account set --subscription <SUBSCRIPTION_ID>
 #   TFSTATE_STORAGE_ACCOUNT=<nombre-unico> ./infra/bootstrap/bootstrap.sh
-# Opcionales: GITHUB_OWNER (diegodevquiroz), LOCATION (brazilsouth), TFSTATE_RESOURCE_GROUP (rg-mbco-tfstate), GITHUB_REPO (mbco-devsecops-challenge-app).
+# Opcionales: GITHUB_OWNER (diegodevquiroz), GITHUB_OWNER_ID y GITHUB_REPO_ID (API de GitHub), LOCATION (brazilsouth), TFSTATE_RESOURCE_GROUP (rg-mbco-tfstate), GITHUB_REPO (mbco-devsecops-challenge-app).
 set -euo pipefail
 
 : "${GITHUB_OWNER:=diegodevquiroz}"
@@ -21,7 +21,13 @@ set -euo pipefail
 LOCATION="${LOCATION:-brazilsouth}"
 TFSTATE_RESOURCE_GROUP="${TFSTATE_RESOURCE_GROUP:-rg-mbco-tfstate}"
 GITHUB_REPO="${GITHUB_REPO:-mbco-devsecops-challenge-app}"
-REPO="repo:${GITHUB_OWNER}/${GITHUB_REPO}"
+# GitHub emite el subject con IDs inmutables (owner@id/repo@id): un repo borrado y recreado con el mismo
+# nombre no hereda la confianza. Los IDs salen de la API pública (repo privado: definir GITHUB_OWNER_ID y GITHUB_REPO_ID).
+if [[ -z "${GITHUB_OWNER_ID:-}" || -z "${GITHUB_REPO_ID:-}" ]]; then
+  read -r GITHUB_REPO_ID GITHUB_OWNER_ID < <(curl -fsS "https://api.github.com/repos/${GITHUB_OWNER}/${GITHUB_REPO}" | jq -r '"\(.id) \(.owner.id)"')
+fi
+[[ "$GITHUB_OWNER_ID" =~ ^[0-9]+$ && "$GITHUB_REPO_ID" =~ ^[0-9]+$ ]] || { echo "No se pudieron obtener los IDs de GitHub" >&2; exit 1; }
+REPO="repo:${GITHUB_OWNER}@${GITHUB_OWNER_ID}/${GITHUB_REPO}@${GITHUB_REPO_ID}"
 
 [[ "$TFSTATE_STORAGE_ACCOUNT" =~ ^[a-z0-9]{3,24}$ ]] || { echo "TFSTATE_STORAGE_ACCOUNT inválido" >&2; exit 1; }
 
@@ -67,6 +73,17 @@ ensure_identity() { # $1 display name, $2.. subjects -> imprime "appId objectId"
   [[ -n "$app_id" ]] || app_id="$(az ad app create --display-name "$display" --query appId -o tsv)"
   sp_id="$(az ad sp list --filter "appId eq '${app_id}'" --query '[0].id' -o tsv)"
   [[ -n "$sp_id" ]] || sp_id="$(az ad sp create --id "$app_id" --query id -o tsv)"
+  # Quita las federated credentials de esta identidad cuyo subject ya no se usa (p. ej. formato antiguo sin IDs).
+  local existing wanted keep
+  while IFS=$'\t' read -r existing subject; do
+    [[ -n "$existing" ]] || continue
+    keep=false
+    for wanted in "$@"; do if [[ "$wanted" == "$subject" ]]; then keep=true; fi; done
+    if [[ "$keep" == false ]]; then
+      echo "Eliminando federated credential obsoleta: ${subject}" >&2
+      az ad app federated-credential delete --id "$app_id" --federated-credential-id "$existing" --output none
+    fi
+  done < <(az ad app federated-credential list --id "$app_id" --query '[].[id, subject]' -o tsv)
   for subject in "$@"; do
     name="$(echo "${subject#repo:*/}" | sed 's#[^A-Za-z0-9-]#-#g' | cut -c1-120)"
     if [[ -z "$(az ad app federated-credential list --id "$app_id" --query "[?subject=='${subject}'].id" -o tsv)" ]]; then
