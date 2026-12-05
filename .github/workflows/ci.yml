@@ -1,0 +1,32 @@
+# CI y quality gates (plataforma: ci.yml@main). Jobs en paralelo, todos bloqueantes:
+#   build + tests · SAST (CodeQL) · SCA (Dependency Review, solo PR) · secretos (Trivy) · IaC (Checkov: Dockerfile, Terraform y chart Helm).
+# En push a main mantiene la línea base de Code Scanning. Secret Scanning + push protection son nativos de GitHub.
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions: {}
+
+jobs:
+  ci:
+    name: CI
+    uses: diegodevquiroz/mbco-devsecops-challenge-workflows/.github/workflows/ci.yml@main
+    permissions:
+      contents: read
+      security-events: write
+    with:
+      java-version: '21'
+      maven-version: 3.9.16
+      codeql-fail-on-severity: '7.0'
+      dependency-fail-on-severity: high
+      checkov-framework: dockerfile,terraform
+      helm-chart: deploy/helm/mbco-app
+      helm-values-file: deploy/helm/mbco-app/ci/scan-values.yaml

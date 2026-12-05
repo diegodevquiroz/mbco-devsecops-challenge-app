@@ -1,32 +1,54 @@
-# IDE
+# IDE / SO
 .idea/
 *.iml
 *.iws
-
-# Build directories
-target/
-build/
-
-# Operating System
+.vscode/
 .DS_Store
 Thumbs.db
 
-# Environment variables
-.env
-.env.local
-.env.*.local
-
-# Logs
-logs/
-*.log
-
-# Temporary files
-*.tmp
-*.temp
-
-# Maven
+# Build
+target/
+build/
 .mvn/timing.properties
 .mvn/wrapper/maven-wrapper.properties
 
-# Spring Boot
-.DS_Store
+# Logs y temporales
+logs/
+*.log
+*.tmp
+*.temp
+
+# Credenciales locales (nunca versionar)
+.env
+.env.*
+*.pem
+*.key
+kubeconfig
+*.kubeconfig
+.azure/
+
+# Terraform: state, planes y caché nunca se versionan (el state vive en Azure Storage).
+# production.tfvars sí se versiona (sin secretos); terraform.tfvars es local.
+**/.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+tfplan
+crash.log
+crash.*.log
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
+terraform.tfvars
+*.auto.tfvars
+
+# Reportes locales de escaneo
+.iac-reports/
+.image-reports/
+.secret-reports/
+*.sarif
+
+
+.venv*/
+checkov*/

@@ -1,0 +1,18 @@
+# Overrides de producción (aks-mbco-reto, namespace mbco-reto-ns). Se aplican sobre values.yaml con -f.
+# La imagen nunca va aquí: el pipeline inyecta repository y digest validados.
+ingress:
+  # Sin DNS propio en el reto: acceso por la IP pública del Ingress NGINX.
+  host: ""
+
+autoscaling:
+  minReplicas: 1
+  maxReplicas: 3
+  targetCPUUtilizationPercentage: 70
+
+resources:
+  requests:
+    cpu: 100m
+    memory: 256Mi
+  limits:
+    cpu: 500m
+    memory: 512Mi

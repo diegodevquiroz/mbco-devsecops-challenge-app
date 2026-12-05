@@ -1,0 +1,65 @@
+# Infraestructura (plataforma: terraform-apply.yml@main + aks-bootstrap.yml@main), Terraform en infra/:
+#   Pull request -> fmt + validate (sin credenciales).
+#   Push a main  -> plan -> aprobación (Environment infrastructure) -> apply -> bootstrap de AKS.
+#   Manual       -> plan | apply | destroy. Destroy nunca es automático: plan -destroy y aprobación obligatoria.
+name: Infrastructure
+
+on:
+  pull_request:
+    branches: [main]
+    paths: ['infra/**', '.github/workflows/infra.yml']
+  push:
+    branches: [main]
+    paths: ['infra/**', '.github/workflows/infra.yml']
+  workflow_dispatch:
+    inputs:
+      action:
+        description: Operación de Terraform
+        type: choice
+        options: [plan, apply, destroy]
+        default: plan
+
+# Un único run de infraestructura a la vez (además del lock del state); nunca se cancela uno en curso.
+concurrency:
+  group: infrastructure
+  cancel-in-progress: false
+
+permissions: {}
+
+jobs:
+  terraform:
+    name: Terraform
+    uses: diegodevquiroz/mbco-devsecops-challenge-workflows/.github/workflows/terraform-apply.yml@main
+    permissions:
+      contents: read
+      id-token: write
+    with:
+      action: ${{ github.event_name == 'pull_request' && 'validate' || github.event_name == 'push' && 'apply' || inputs.action }}
+      working-directory: infra
+      var-file: production.tfvars
+      state-resource-group: ${{ vars.TFSTATE_RESOURCE_GROUP }}
+      state-storage-account: ${{ vars.TFSTATE_STORAGE_ACCOUNT }}
+      plan-environment: infrastructure-plan
+      apply-environment: infrastructure
+      azure-client-id: ${{ vars.AZURE_INFRA_CLIENT_ID }}
+      azure-tenant-id: ${{ vars.AZURE_TENANT_ID }}
+      azure-subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+
+  # Idempotente: kubectl get nodes, Ingress NGINX y namespace con Pod Security restricted.
+  # Corre en infrastructure-plan (sin segunda aprobación): no destruye nada y solo converge al estado declarado.
+  bootstrap:
+    name: AKS bootstrap
+    needs: terraform
+    if: ${{ github.event_name == 'push' || inputs.action == 'apply' }}
+    uses: diegodevquiroz/mbco-devsecops-challenge-workflows/.github/workflows/aks-bootstrap.yml@main
+    permissions:
+      contents: read
+      id-token: write
+    with:
+      environment: infrastructure-plan
+      aks-cluster-name: aks-mbco-reto
+      aks-resource-group: rg-mbco-reto
+      namespace: mbco-reto-ns
+      azure-client-id: ${{ vars.AZURE_INFRA_CLIENT_ID }}
+      azure-tenant-id: ${{ vars.AZURE_TENANT_ID }}
+      azure-subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}

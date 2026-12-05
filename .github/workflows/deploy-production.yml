@@ -1,5 +1,5 @@
-# Despliegue a producción: aprobación (Environment production) -> Helm en AKS por digest -> validación E2E.
-#   Automático: al terminar con éxito Release en main (consume el digest publicado y escaneado).
+# Despliegue a producción (plataforma: helm-deploy.yml@main): aprobación (Environment production) -> Helm en AKS por digest -> E2E.
+#   Automático: al terminar con éxito Release por push a main; usa el digest de release-metadata, validado contra el commit.
 #   Manual: workflow_dispatch con un digest ya publicado en ACR (redeploy / rollback).
 name: Deploy Production
 
@@ -38,7 +38,7 @@ jobs:
         if: ${{ github.event_name == 'workflow_run' }}
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: image-metadata
+          name: release-metadata
           path: release
           run-id: ${{ github.event.workflow_run.id }}
           github-token: ${{ github.token }}
@@ -55,37 +55,39 @@ jobs:
           set -euo pipefail
           [[ -n "$ACR" ]] || { echo "::error::Variable ACR_LOGIN_SERVER no configurada"; exit 1; }
           if [[ "$EVENT" == "workflow_run" ]]; then
-            image="$(jq -r .image release/image-metadata.json)"; ref="$(jq -r .commit release/image-metadata.json)"
-            [[ "$ref" == "$RUN_SHA" ]] || { echo "::error::El commit del artefacto no coincide con la ejecución de Release"; exit 1; }
+            meta=release/release-metadata.json
+            image="$(jq -r .image "$meta")"; digest="$(jq -r .digest "$meta")"; ref="$(jq -r .commit "$meta")"
+            [[ "$ref" == "$RUN_SHA" ]] || { echo "::error::El commit de release-metadata no coincide con la ejecución de Release"; exit 1; }
+            [[ "${image#*@}" == "$digest" ]] || { echo "::error::El digest de release-metadata no coincide con la imagen"; exit 1; }
           else
             [[ "$DIGEST_INPUT" =~ ^sha256:[a-f0-9]{64}$ ]] || { echo "::error::image-digest debe ser sha256:<64 hex>"; exit 1; }
             image="${ACR}/mibanco-hello-service@${DIGEST_INPUT}"; ref="$CURRENT_SHA"
           fi
-          # Solo imágenes del ACR del proyecto y por digest inmutable (nunca latest).
+          # Solo imágenes del ACR del proyecto y por digest inmutable (nunca tags ni latest).
           [[ "$image" =~ ^${ACR//./\\.}/mibanco-hello-service@sha256:[a-f0-9]{64}$ ]] || { echo "::error::Imagen no permitida: '$image'"; exit 1; }
           echo "image=${image}" >> "$GITHUB_OUTPUT"
           echo "ref=${ref}" >> "$GITHUB_OUTPUT"
-          echo "Imagen a desplegar: ${image} (commit ${ref})" | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "Imagen a desplegar: \`${image}\` (commit \`${ref}\`)" | tee -a "$GITHUB_STEP_SUMMARY"
 
   deploy:
     name: Production
     needs: resolve-image
+    uses: diegodevquiroz/mbco-devsecops-challenge-workflows/.github/workflows/helm-deploy.yml@main
     permissions:
       contents: read
       id-token: write
-    uses: diegodevquiroz/mbco-devsecops-challenge-workflows/.github/workflows/helm-deploy.yml@main
     with:
       environment: production
       aks-cluster-name: aks-mbco-reto
       aks-resource-group: rg-mbco-reto
       namespace: mbco-reto-ns
       chart-path: deploy/helm/mbco-app
+      values-file: deploy/helm/mbco-app/values-production.yaml
       release-name: mbco-app
       image: ${{ needs.resolve-image.outputs.image }}
       ref: ${{ needs.resolve-image.outputs.ref }}
       ingress-path: /
       expected-content: Hola Mibanco Challenge
-    secrets:
-      AZURE_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}
-      AZURE_TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
-      AZURE_SUBSCRIPTION_ID: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+      azure-client-id: ${{ vars.AZURE_DEPLOY_CLIENT_ID }}
+      azure-tenant-id: ${{ vars.AZURE_TENANT_ID }}
+      azure-subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
