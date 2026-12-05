@@ -12,11 +12,11 @@
 #
 # Uso (idempotente):
 #   az login && az account set --subscription <SUBSCRIPTION_ID>
-#   GITHUB_OWNER=<owner> TFSTATE_STORAGE_ACCOUNT=<nombre-unico> ./infra/bootstrap/bootstrap.sh
-# Opcionales: LOCATION (brazilsouth), TFSTATE_RESOURCE_GROUP (rg-mbco-tfstate), GITHUB_REPO (mbco-devsecops-challenge-app).
+#   TFSTATE_STORAGE_ACCOUNT=<nombre-unico> ./infra/bootstrap/bootstrap.sh
+# Opcionales: GITHUB_OWNER (diegodevquiroz), LOCATION (brazilsouth), TFSTATE_RESOURCE_GROUP (rg-mbco-tfstate), GITHUB_REPO (mbco-devsecops-challenge-app).
 set -euo pipefail
 
-: "${GITHUB_OWNER:?Defina GITHUB_OWNER (usuario u organización de GitHub)}"
+: "${GITHUB_OWNER:=diegodevquiroz}"
 : "${TFSTATE_STORAGE_ACCOUNT:?Defina TFSTATE_STORAGE_ACCOUNT (3-24 caracteres, minúsculas y números, único en Azure)}"
 LOCATION="${LOCATION:-brazilsouth}"
 TFSTATE_RESOURCE_GROUP="${TFSTATE_RESOURCE_GROUP:-rg-mbco-tfstate}"
