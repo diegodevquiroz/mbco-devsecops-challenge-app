@@ -25,6 +25,7 @@ WORKDIR /app
 
 # Capas de Spring Boot ordenadas de menor a mayor frecuencia de cambio.
 COPY --from=build --chown=10001:10001 /workspace/target/extracted/dependencies/ ./
+# La capa de snapshot-dependencies se copia antes que la de application, para que los cambios en la aplicación no invaliden la cache de las dependencias.
 COPY --from=build --chown=10001:10001 /workspace/target/extracted/spring-boot-loader/ ./
 COPY --from=build --chown=10001:10001 /workspace/target/extracted/snapshot-dependencies/ ./
 COPY --from=build --chown=10001:10001 /workspace/target/extracted/application/ ./
