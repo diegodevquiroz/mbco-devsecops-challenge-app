@@ -48,3 +48,7 @@ terraform.tfvars
 .image-reports/
 .secret-reports/
 *.sarif
+
+
+.venv*/
+checkov*/
