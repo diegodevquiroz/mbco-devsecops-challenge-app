@@ -16,7 +16,7 @@ RUN mvn -B -ntp -o package -DskipTests \
 
 # --- Stage 2: runtime (solo JRE 21, sin Maven ni código fuente) ---
 # Ubuntu Noble en lugar de Alpine: al fijar la base, Alpine tenía CVE HIGH corregibles en busybox/openssl que bloqueaban el gate.
-FROM eclipse-temurin:21-jre-noble@sha256:d8c4be3c3bfbb003cf84ce7ad32dd73533cee8f21bd8a0a1f9a38eaddcdfd443
+FROM eclipse-temurin:24-jre-noble@sha256:b416d02335e702b0403ff280de9475a3348e29382285969c9d4e17862ce632e7
 
 RUN groupadd --system --gid 10001 app \
  && useradd --system --uid 10001 --gid app --no-create-home --shell /usr/sbin/nologin app
