@@ -20,7 +20,7 @@ jobs:
     if: ${{ github.ref == 'refs/heads/main' }}
     permissions:
       contents: read
-    uses: diegodevquiroz/mbco-devsecops-challenge-workflows/.github/workflows/java-build.yml@v1
+    uses: diegodevquiroz/mbco-devsecops-challenge-workflows/.github/workflows/java-build.yml@main
     with:
       java-version: '21'
       maven-version: 3.9.16
@@ -32,7 +32,7 @@ jobs:
     permissions:
       contents: read
       id-token: write
-    uses: diegodevquiroz/mbco-devsecops-challenge-workflows/.github/workflows/docker-build-push.yml@v1
+    uses: diegodevquiroz/mbco-devsecops-challenge-workflows/.github/workflows/docker-build-push.yml@main
     with:
       registry: ${{ vars.ACR_LOGIN_SERVER }}
       image-name: mibanco-hello-service

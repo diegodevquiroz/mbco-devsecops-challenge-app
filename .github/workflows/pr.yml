@@ -21,7 +21,7 @@ jobs:
     name: Build
     permissions:
       contents: read
-    uses: diegodevquiroz/mbco-devsecops-challenge-workflows/.github/workflows/java-build.yml@v1
+    uses: diegodevquiroz/mbco-devsecops-challenge-workflows/.github/workflows/java-build.yml@main
     with:
       java-version: '21'
       maven-version: 3.9.16
@@ -31,7 +31,7 @@ jobs:
     permissions:
       contents: read
       security-events: write
-    uses: diegodevquiroz/mbco-devsecops-challenge-workflows/.github/workflows/codeql.yml@v1
+    uses: diegodevquiroz/mbco-devsecops-challenge-workflows/.github/workflows/codeql.yml@main
     with:
       fail-on-severity: '7.0'
 
@@ -40,7 +40,7 @@ jobs:
     if: ${{ github.event_name == 'pull_request' }}
     permissions:
       contents: read
-    uses: diegodevquiroz/mbco-devsecops-challenge-workflows/.github/workflows/dependency-review.yml@v1
+    uses: diegodevquiroz/mbco-devsecops-challenge-workflows/.github/workflows/dependency-review.yml@main
     with:
       fail-on-severity: high
 
@@ -48,7 +48,7 @@ jobs:
     name: IaC
     permissions:
       contents: read
-    uses: diegodevquiroz/mbco-devsecops-challenge-workflows/.github/workflows/iac-scan.yml@v1
+    uses: diegodevquiroz/mbco-devsecops-challenge-workflows/.github/workflows/iac-scan.yml@main
     with:
       framework: dockerfile
       helm-chart: deploy/helm/mbco-app
