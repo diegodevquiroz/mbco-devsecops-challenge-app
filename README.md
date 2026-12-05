@@ -168,11 +168,13 @@ No existen `AZURE_CLIENT_SECRET`, contraseñas, certificados ni kubeconfigs guar
 
 | Identidad | Subject | Usada por |
 |---|---|---|
-| Release | `repo:diegodevquiroz/mbco-devsecops-challenge-app:ref:refs/heads/main` | `release.yml` (job sin environment) |
-| Production | `repo:diegodevquiroz/mbco-devsecops-challenge-app:environment:production` | `deploy-production.yml` |
+| Release | `repo:diegodevquiroz@131824504/mbco-devsecops-challenge-app@1480241628:ref:refs/heads/main` | `release.yml` (job sin environment) |
+| Production | `repo:diegodevquiroz@131824504/mbco-devsecops-challenge-app@1480241628:environment:production` | `deploy-production.yml` |
 | Infrastructure | `…:environment:infrastructure` y `…:environment:infrastructure-plan` | `infra.yml` (plan, apply/destroy y bootstrap) |
 
 Issuer `https://token.actions.githubusercontent.com`, audience `api://AzureADTokenExchange`.
+
+GitHub emite el subject con los IDs inmutables del owner y del repo (`owner@id/repo@id`). Así, un repo borrado y recreado con el mismo nombre no hereda la confianza. `bootstrap.sh` obtiene esos IDs de la API de GitHub y elimina las credenciales con subjects que ya no se usan.
 
 Un job solo obtiene el token de la identidad cuyo subject coincide. Por eso Release no puede desplegar y Deploy no puede publicar imágenes.
 
@@ -311,7 +313,7 @@ El storage del state y las identidades (`bootstrap.sh`) quedan fuera de Terrafor
 
 | Síntoma | Causa probable | Acción |
 |---|---|---|
-| `AADSTS700213` / `No matching federated identity record` | El subject no coincide: rama distinta de `main`, environment mal escrito o client ID de otra identidad | Revisar la tabla de la sección 9 y la variable `AZURE_*_CLIENT_ID` del workflow |
+| `AADSTS700213` / `No matching federated identity record` | El subject no coincide: formato sin IDs (`owner@id/repo@id`), rama distinta de `main`, environment mal escrito o client ID de otra identidad | Comparar el subject del error con la sección 9, volver a ejecutar `bootstrap.sh` y revisar la variable `AZURE_*_CLIENT_ID` del workflow |
 | `terraform init` → 403 en el storage | `Storage Blob Data Contributor` propagándose o `TFSTATE_*` incorrectas | Esperar unos minutos y revisar las variables |
 | Plan rechaza `*_principal_object_id` | Siguen los placeholders en `production.tfvars` | Copiar los object IDs que imprime `bootstrap.sh` |
 | `Saved plan is stale` | El state cambió entre el plan y la aprobación | Volver a ejecutar el workflow |
