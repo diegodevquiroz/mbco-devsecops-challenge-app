@@ -28,6 +28,7 @@ jobs:
 
   sast:
     name: SAST
+    needs: build
     if: ${{ needs.build.result == 'success' }}
     permissions:
       contents: read
@@ -38,6 +39,7 @@ jobs:
 
   sca:
     name: SCA
+    needs: build
     if: ${{ needs.build.result == 'success' }}
     permissions:
       contents: read
@@ -47,6 +49,7 @@ jobs:
 
   iac:
     name: IaC
+    needs: build
     if: ${{ needs.build.result == 'success' }}
     permissions:
       contents: read
