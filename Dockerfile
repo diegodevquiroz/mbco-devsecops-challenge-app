@@ -29,7 +29,9 @@ COPY --from=build --chown=10001:10001 /workspace/target/extracted/spring-boot-lo
 COPY --from=build --chown=10001:10001 /workspace/target/extracted/snapshot-dependencies/ ./
 COPY --from=build --chown=10001:10001 /workspace/target/extracted/application/ ./
 
+# Se ejecuta como usuario no root (10001) para cumplir con la política de seguridad de contenedores.
 USER 10001:10001
+# La aplicación escucha en el puerto 8080 (configurable con SPRING_BOOT_SERVER_PORT).
 EXPOSE 8080
 
 # La salud la verifican las probes de Kubernetes (/actuator/health/*), que ignoran HEALTHCHECK.
