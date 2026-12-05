@@ -18,7 +18,7 @@ class HelloControllerTest {
     void helloEndpointReturnsCorrectMessage() throws Exception {
         mockMvc.perform(get("/"))
                 .andExpect(status().isOk())
-                .andExpect(content().string("¡Hola Mibanco! Bienvenido al microservicio dummy."));
+                .andExpect(content().string("Hola Mibanco Challenge"));
     }
 
     @Test

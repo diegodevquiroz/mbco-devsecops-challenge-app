@@ -1,0 +1,43 @@
+# Release: build Maven + tests -> imagen -> Trivy (gate CRITICAL/HIGH) -> push a ACR por OIDC.
+# Tag = SHA del commit. El digest se publica en el artefacto image-metadata que consume deploy-prod.yml.
+name: Release
+
+on:
+  push:
+    branches: [main]
+    paths-ignore: ['**/*.md', '.github/dependabot.yml']
+  workflow_dispatch:
+
+concurrency:
+  group: release-main
+  cancel-in-progress: false
+
+permissions: {}
+
+jobs:
+  build:
+    name: Build
+    if: ${{ github.ref == 'refs/heads/main' }}
+    permissions:
+      contents: read
+    uses: diegodevquiroz/mbco-devsecops-challenge-workflows/.github/workflows/java-build.yml@v1
+    with:
+      java-version: '21'
+      maven-version: 3.9.16
+      upload-package: true
+
+  image:
+    name: Image
+    needs: build
+    permissions:
+      contents: read
+      id-token: write
+    uses: diegodevquiroz/mbco-devsecops-challenge-workflows/.github/workflows/docker-build-push.yml@v1
+    with:
+      registry: ${{ vars.ACR_LOGIN_SERVER }}
+      image-name: mibanco-hello-service
+      severity: CRITICAL,HIGH
+    secrets:
+      AZURE_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}
+      AZURE_TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
+      AZURE_SUBSCRIPTION_ID: ${{ secrets.AZURE_SUBSCRIPTION_ID }}

@@ -1,0 +1,4 @@
+# Valores solo para renderizar el chart en CI (helm lint / Checkov). No se despliegan.
+image:
+  repository: example.azurecr.io/mibanco-hello-service
+  digest: sha256:0000000000000000000000000000000000000000000000000000000000000000
