@@ -1,0 +1,33 @@
+# CI/CD de miBanco Hello Service.
+# Consume los reusable workflows de la plataforma DevSecOps:
+#   https://github.com/diegodevquiroz/mbco-devsecops-challenge-workflows
+#
+# Fase 1 (mínima): solo build + tests Maven (java-build.yml).
+# Próximas fases: security-scan → build-scan-push (imagen a ACR) → deploy-validate (AKS).
+#
+# NOTA: se referencia @main mientras la plataforma no publique tags.
+# Cuando exista v1.0.0, cambiar a @v1 (o a un SHA de 40 caracteres).
+name: CI/CD
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main, develop]
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions: {}
+
+jobs:
+  build:
+    name: Build & test
+    permissions:
+      contents: read
+    uses: diegodevquiroz/mbco-devsecops-challenge-workflows/.github/workflows/java-build.yml@main
+    with:
+      java-version: '21'
+      maven-goals: verify

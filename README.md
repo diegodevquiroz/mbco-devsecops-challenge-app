@@ -9,7 +9,7 @@ Microservicio dummy tipo "Hello Mibanco" desarrollado en Java 21 con Spring Boot
 - Build con Maven 3.9.x
 - Imagen Docker multi-stage con mejores prácticas de seguridad
 - Pruebas unitarias con JUnit 5
-- Pipeline CI/CD con GitHub Actions
+- Pipeline CI/CD con GitHub Actions basado en la plataforma DevSecOps empresarial
 
 ## Requisitos
 
@@ -55,7 +55,7 @@ app/
 │       └── java/com/mibanco/
 │           └── HelloControllerTest.java # Pruebas unitarias
 ├── Dockerfile              # Dockerfile multi-stage
-└── README.md               # Este archivo
+└── .github/workflows/ci-cd.yml # Pipeline CI/CD basado en DevSecOps Platform
 ```
 
 ## Endpoints
@@ -79,12 +79,18 @@ docker run -p 8080:8080 mibanco-hello-service
 
 ## Pipeline CI/CD
 
-El pipeline está configurado para:
-1. Build del proyecto con Maven
-2. Ejecución de pruebas unitarias
-3. Generación de reporte de cobertura de código
-4. Construcción y publicación de la imagen Docker en ACR
-5. Despliegue en AKS (configuración opcional)
+El pipeline ([.github/workflows/ci-cd.yml](.github/workflows/ci-cd.yml)) no contiene lógica propia: consume los reusable workflows de la plataforma [mbco-devsecops-challenge-workflows](https://github.com/diegodevquiroz/mbco-devsecops-challenge-workflows).
+
+Se ejecuta en PRs a `main`, en pushes a `main`/`develop` y manualmente (`workflow_dispatch`).
+
+| Fase | Workflow de la plataforma | Estado |
+|---|---|---|
+| 1. Build, tests y cobertura JaCoCo | `java-build.yml` | Activo |
+| 2. SCA y detección de secretos | `security-scan.yml` / `pull-request.yml` | Pendiente |
+| 3. Imagen Docker escaneada y push a ACR | `build-scan-push.yml` | Pendiente |
+| 4. Despliegue y validación en AKS | `deploy-validate.yml` | Pendiente |
+
+Mientras la plataforma no publique tags se referencia `@main`; al publicarse `v1.0.0` se cambiará a `@v1`.
 
 ## Pruebas Unitarias
 
