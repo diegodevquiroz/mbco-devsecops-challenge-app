@@ -1,0 +1,4 @@
+# Copia local para terraform plan desde la estación (terraform.tfvars está en .gitignore).
+# La suscripción se toma de ARM_SUBSCRIPTION_ID o de la sesión de az.
+release_principal_object_id = "00000000-0000-0000-0000-000000000000"
+deploy_principal_object_id  = "00000000-0000-0000-0000-000000000000"

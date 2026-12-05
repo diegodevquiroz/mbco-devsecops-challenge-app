@@ -1,4 +1,4 @@
-# Mantiene actualizados los pins (SHAs de actions, digests de imágenes base, dependencias Maven).
+# Mantiene actualizados los pins: SHAs de actions, digests de imágenes base, dependencias Maven y providers de Terraform.
 version: 2
 updates:
   - package-ecosystem: maven
@@ -9,7 +9,17 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    # El servicio se mantiene en Java 21 LTS y Maven 3.9: solo parches y nuevos digests.
+    ignore:
+      - dependency-name: maven
+        update-types: [version-update:semver-major, version-update:semver-minor]
+      - dependency-name: eclipse-temurin
+        update-types: [version-update:semver-major]
   - package-ecosystem: github-actions
     directory: /
+    schedule:
+      interval: weekly
+  - package-ecosystem: terraform
+    directory: /infra
     schedule:
       interval: weekly

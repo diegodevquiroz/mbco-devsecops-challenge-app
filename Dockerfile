@@ -1,9 +1,10 @@
 # syntax=docker/dockerfile:1
 # Imagen multi-stage del microservicio. Bases fijadas por digest (build reproducible).
-# Las pruebas se ejecutan en el pipeline (java-build) antes de construir la imagen.
+# Las pruebas se ejecutan en el pipeline (job build) antes de construir la imagen.
+# Dependabot actualiza los digests, pero no cambia de Java 21 LTS ni de Maven 3.9 (ver .github/dependabot.yml).
 
 # --- Stage 1: build (Maven 3.9 + JDK 21) ---
-FROM maven:3.10.0-eclipse-temurin-27@sha256:a83dca2f65c72ace081f55a63231adbd6d88741caa4fdc68f7d5c9e450d1070c AS build
+FROM maven:3.9.16-eclipse-temurin-21@sha256:99e61abcff91a9b1333463bd8451fb18495d6eba9250ac66a338b518f8278320 AS build
 WORKDIR /workspace
 
 # Dependencias primero: esta capa se reutiliza mientras pom.xml no cambie.
@@ -16,7 +17,7 @@ RUN mvn -B -ntp -o package -DskipTests \
 
 # --- Stage 2: runtime (solo JRE 21, sin Maven ni código fuente) ---
 # Ubuntu Noble en lugar de Alpine: al fijar la base, Alpine tenía CVE HIGH corregibles en busybox/openssl que bloqueaban el gate.
-FROM eclipse-temurin:24-jre-noble@sha256:b416d02335e702b0403ff280de9475a3348e29382285969c9d4e17862ce632e7
+FROM eclipse-temurin:21-jre-noble@sha256:d8c4be3c3bfbb003cf84ce7ad32dd73533cee8f21bd8a0a1f9a38eaddcdfd443
 
 RUN groupadd --system --gid 10001 app \
  && useradd --system --uid 10001 --gid app --no-create-home --shell /usr/sbin/nologin app

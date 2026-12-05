@@ -1,11 +1,11 @@
-# Release: build Maven + tests -> imagen -> Trivy (gate CRITICAL/HIGH) -> push a ACR por OIDC.
-# Tag = SHA del commit. El digest se publica en el artefacto image-metadata que consume deploy-prod.yml.
+# Release (plataforma: release.yml@main): build + tests -> imagen -> Trivy (gate CRITICAL/HIGH) + SBOM -> push a ACR (OIDC).
+# Tag = SHA del commit. El digest y la trazabilidad se publican en el artefacto release-metadata (lo consume deploy-production.yml).
 name: Release
 
 on:
   push:
     branches: [main]
-    paths-ignore: ['**/*.md', '.github/dependabot.yml']
+    paths-ignore: ['**/*.md', 'infra/**', '.github/dependabot.yml', '.github/workflows/infra.yml']
   workflow_dispatch:
 
 concurrency:
@@ -15,29 +15,20 @@ concurrency:
 permissions: {}
 
 jobs:
-  build:
-    name: Build
+  release:
+    name: Release
+    # La identidad de release solo confía en ref:refs/heads/main.
     if: ${{ github.ref == 'refs/heads/main' }}
-    permissions:
-      contents: read
-    uses: diegodevquiroz/mbco-devsecops-challenge-workflows/.github/workflows/java-build.yml@main
-    with:
-      java-version: '21'
-      maven-version: 3.9.16
-      upload-package: true
-
-  image:
-    name: Image
-    needs: build
+    uses: diegodevquiroz/mbco-devsecops-challenge-workflows/.github/workflows/release.yml@main
     permissions:
       contents: read
       id-token: write
-    uses: diegodevquiroz/mbco-devsecops-challenge-workflows/.github/workflows/docker-build-push.yml@main
     with:
       registry: ${{ vars.ACR_LOGIN_SERVER }}
       image-name: mibanco-hello-service
+      java-version: '21'
+      maven-version: 3.9.16
       severity: CRITICAL,HIGH
-    secrets:
-      AZURE_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}
-      AZURE_TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
-      AZURE_SUBSCRIPTION_ID: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+      azure-client-id: ${{ vars.AZURE_RELEASE_CLIENT_ID }}
+      azure-tenant-id: ${{ vars.AZURE_TENANT_ID }}
+      azure-subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
